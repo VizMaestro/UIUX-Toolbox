@@ -1,13 +1,25 @@
 import { useState } from 'react'
-import { convertCssUnit, type CssUnit } from '../utils/cssUnits'
-
-const units: CssUnit[] = ['px', 'rem', 'em']
+import { createTheme, IconButton, ListSubheader, MenuItem, TextField, ThemeProvider, Tooltip } from '@mui/material'
+import { convertCssUnit, cssUnits, type CssUnit, type CssUnitContext } from '../utils/cssUnits'
 
 interface DevToolboxPageProps {
   showConverter?: boolean
   onOpenConverter?: () => void
   onBack?: () => void
 }
+
+const materialTheme = createTheme({
+  typography: { fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+  palette: { primary: { main: '#59641d' }, error: { main: '#a63f32' } },
+  shape: { borderRadius: 9 },
+  components: {
+    MuiTextField: { defaultProps: { size: 'small', fullWidth: true } },
+    MuiOutlinedInput: { styleOverrides: { root: { backgroundColor: '#fbfbf9' }, input: { fontSize: 13 } } },
+    MuiInputLabel: { styleOverrides: { root: { fontSize: 12 } } },
+    MuiMenuItem: { styleOverrides: { root: { minHeight: 38, fontSize: 13 } } },
+    MuiIconButton: { styleOverrides: { root: { border: '1px solid #e4e5df', backgroundColor: '#fff' } } },
+  },
+})
 
 export function DevToolboxPage({ showConverter = false, onOpenConverter, onBack }: DevToolboxPageProps) {
   if (showConverter) return <CssUnitConverter onBack={onBack} />
@@ -19,7 +31,7 @@ export function DevToolboxPage({ showConverter = false, onOpenConverter, onBack 
       <p className="page-intro">Small utilities for everyday frontend work.</p>
       <button className="tool-card" onClick={onOpenConverter}>
         <span className="tool-icon" aria-hidden="true">↔</span>
-        <span className="tool-card-copy"><strong>CSS Unit Converter</strong><span>Convert px, rem, and em values.</span></span>
+        <span className="tool-card-copy"><strong>CSS Unit Converter</strong><span>Translate design values into CSS lengths.</span></span>
         <span className="tool-arrow" aria-hidden="true">→</span>
       </button>
     </section>
@@ -30,54 +42,181 @@ function CssUnitConverter({ onBack }: { onBack?: () => void }) {
   const [value, setValue] = useState('32')
   const [fromUnit, setFromUnit] = useState<CssUnit>('px')
   const [toUnit, setToUnit] = useState<CssUnit>('rem')
-  const [baseSize, setBaseSize] = useState('16')
+  const [contextText, setContextText] = useState({
+    rootFontSizePx: '16',
+    elementFontSizePx: '16',
+    percentReferencePx: '',
+    viewportWidthPx: '',
+    viewportHeightPx: '',
+  })
 
   const numericValue = value.trim() === '' ? null : Number(value)
-  const numericBase = baseSize.trim() === '' ? null : Number(baseSize)
-  let error = ''
+  const valueError = numericValue === null
+    ? 'Enter a value to convert.'
+    : !Number.isFinite(numericValue)
+      ? 'Enter a valid numeric value.'
+      : numericValue < 0
+        ? 'Value cannot be negative.'
+        : ''
 
-  if (numericValue === null) error = 'Enter a value to convert.'
-  else if (!Number.isFinite(numericValue)) error = 'Enter a valid numeric value.'
-  else if (numericValue < 0) error = 'Value cannot be negative.'
-  else if (numericBase === null || !Number.isFinite(numericBase) || numericBase <= 0) error = 'Base font size must be a number greater than 0.'
+  const context = Object.fromEntries(
+    Object.entries(contextText).map(([key, text]) => [key, text.trim() === '' ? null : Number(text)]),
+  ) as Record<keyof CssUnitContext, number | null>
 
-  const result = !error && numericValue !== null && numericBase !== null
-    ? convertCssUnit(numericValue, fromUnit, toUnit, numericBase)
+  const requiredContext = new Set<keyof CssUnitContext>()
+  for (const unit of [fromUnit, toUnit]) {
+    if (unit === 'rem') requiredContext.add('rootFontSizePx')
+    if (unit === 'em') requiredContext.add('elementFontSizePx')
+    if (unit === '%') requiredContext.add('percentReferencePx')
+    if (unit === 'vw') requiredContext.add('viewportWidthPx')
+    if (unit === 'vh') requiredContext.add('viewportHeightPx')
+    if (unit === 'vmin' || unit === 'vmax') {
+      requiredContext.add('viewportWidthPx')
+      requiredContext.add('viewportHeightPx')
+    }
+  }
+
+  let error = valueError
+  if (!error) {
+    const badContext = [...requiredContext].find((key) => {
+      const item = context[key]
+      return item === null || !Number.isFinite(item) || item <= 0
+    })
+    if (badContext) error = `Enter a number greater than 0 for ${contextLabel[badContext]}.`
+  }
+
+  const convertedValue = !error && numericValue !== null
+    ? convertCssUnit(numericValue, fromUnit, toUnit, context as CssUnitContext)
     : null
+  const resultText = convertedValue === null ? '' : formatNumber(convertedValue)
+
+  function updateContext(key: keyof CssUnitContext, text: string) {
+    setContextText((previous) => ({ ...previous, [key]: text }))
+  }
+
+  function flipConversion() {
+    setFromUnit(toUnit)
+    setToUnit(fromUnit)
+    if (convertedValue !== null) setValue(String(convertedValue))
+  }
 
   return (
-    <section className="converter-page" aria-labelledby="converter-title">
-      <button className="back-link" onClick={onBack}><span aria-hidden="true">←</span> Dev Toolbox</button>
-      <p className="eyebrow">CSS UTILITIES</p>
-      <h1 id="converter-title" className="page-title">Unit Converter</h1>
-      <p className="page-intro">Convert between pixels, rems, and ems.</p>
+    <ThemeProvider theme={materialTheme}>
+      <section className="converter-page" aria-labelledby="converter-title">
+        <button className="back-link" onClick={onBack}><span aria-hidden="true">←</span> Dev Toolbox</button>
+        <p className="eyebrow">FIGMA ↔ CSS</p>
+        <h1 id="converter-title" className="page-title">Unit Converter</h1>
+        <p className="page-intro">Translate Figma measurements to CSS and back.</p>
 
-      <div className="converter-card">
-        <label className="field-label" htmlFor="css-value">Value</label>
-        <div className="value-row">
-          <input id="css-value" className="text-input value-input" type="text" inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? 'converter-error' : undefined} />
-          <select aria-label="Source unit" className="select-input" value={fromUnit} onChange={(event) => setFromUnit(event.target.value as CssUnit)}>
-            {units.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
-          </select>
+        <div className="converter-card">
+          <div className="unit-card-label"><span>Source</span><span>Target</span></div>
+          <div className="unit-pair">
+            <TextField
+              label="Value"
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': 'Source value', 'aria-invalid': Boolean(valueError), 'aria-describedby': valueError ? 'converter-error' : undefined } }}
+              error={Boolean(valueError)}
+            />
+            <UnitSelect label="Source unit" value={fromUnit} onChange={setFromUnit} />
+          </div>
+
+          <div className="swap-control">
+            <span />
+            <Tooltip title="Swap source and target">
+              <IconButton aria-label="Swap source and target, using the converted value as the new input" onClick={flipConversion} disabled={Boolean(error)} size="small">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7h13m0 0-4-4m4 4-4 4M17 17H4m0 0 4 4m-4-4 4-4" /></svg>
+              </IconButton>
+            </Tooltip>
+            <span />
+          </div>
+
+          <div className="unit-pair target-pair">
+            <TextField
+              label="Converted value"
+              value={resultText}
+              slotProps={{ htmlInput: { readOnly: true, 'aria-label': 'Converted value', 'aria-live': 'polite' } }}
+            />
+            <UnitSelect label="Target unit" value={toUnit} onChange={setToUnit} />
+          </div>
+
+          {error && <p className="error-message" id="converter-error" role="alert">{error}</p>}
+
+          <div className="context-heading">
+            <span className="field-label">Conversion context</span>
+            <span>Only needed for relative units</span>
+          </div>
+          <div className="context-grid">
+            <ContextField label="Root font size" unitKey="rootFontSizePx" value={contextText.rootFontSizePx} onChange={updateContext} isRequired={requiredContext.has('rootFontSizePx')} error={hasContextError('rootFontSizePx', context)} />
+            <ContextField label="Element font size" unitKey="elementFontSizePx" value={contextText.elementFontSizePx} onChange={updateContext} isRequired={requiredContext.has('elementFontSizePx')} error={hasContextError('elementFontSizePx', context)} />
+            <ContextField label="% reference size" unitKey="percentReferencePx" value={contextText.percentReferencePx} onChange={updateContext} isRequired={requiredContext.has('percentReferencePx')} error={hasContextError('percentReferencePx', context)} />
+            <ContextField label="Viewport width" unitKey="viewportWidthPx" value={contextText.viewportWidthPx} onChange={updateContext} isRequired={requiredContext.has('viewportWidthPx')} error={hasContextError('viewportWidthPx', context)} />
+            <ContextField label="Viewport height" unitKey="viewportHeightPx" value={contextText.viewportHeightPx} onChange={updateContext} isRequired={requiredContext.has('viewportHeightPx')} error={hasContextError('viewportHeightPx', context)} />
+          </div>
+          <p className="helper-text">All context values are in px. % depends on the CSS property and its containing block.</p>
         </div>
 
-        <div className="swap-row" aria-hidden="true"><span />↓<span /></div>
-
-        <label className="field-label" htmlFor="target-unit">Convert to</label>
-        <div className="result-row">
-          <output className="result-value" aria-live="polite">{result ?? '—'}</output>
-          <select id="target-unit" aria-label="Target unit" className="select-input" value={toUnit} onChange={(event) => setToUnit(event.target.value as CssUnit)}>
-            {units.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
-          </select>
-        </div>
-
-        <label className="field-label base-label" htmlFor="base-size">Base font size <span>(px)</span></label>
-        <input id="base-size" className="text-input base-input" type="text" inputMode="decimal" value={baseSize} onChange={(event) => setBaseSize(event.target.value)} aria-invalid={Boolean(error && (numericBase === null || !Number.isFinite(numericBase) || numericBase <= 0))} />
-        <p className="helper-text">Used for both rem and em conversions.</p>
-        {error && <p className="error-message" id="converter-error" role="alert">{error}</p>}
-      </div>
-
-      <p className="converter-tip">Tip: rem and em use the same base size here.</p>
-    </section>
+        <p className="converter-tip">Physical units use the CSS standard ratio of 96 px per inch. Viewport and % results need the matching design or layout size.</p>
+      </section>
+    </ThemeProvider>
   )
+}
+
+const contextLabel: Record<keyof CssUnitContext, string> = {
+  rootFontSizePx: 'root font size',
+  elementFontSizePx: 'element font size',
+  percentReferencePx: '% reference size',
+  viewportWidthPx: 'viewport width',
+  viewportHeightPx: 'viewport height',
+}
+
+function hasContextError(key: keyof CssUnitContext, context: Record<keyof CssUnitContext, number | null>): boolean {
+  const value = context[key]
+  return value !== null && (!Number.isFinite(value) || value <= 0)
+}
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat('en', { maximumFractionDigits: 6 }).format(value)
+}
+
+function UnitSelect({ label, value, onChange }: { label: string; value: CssUnit; onChange: (unit: CssUnit) => void }) {
+  return (
+    <TextField select label={label} value={value} onChange={(event) => onChange(event.target.value as CssUnit)} slotProps={{ select: { renderValue: () => unitShortLabel(value) } }}>
+      {['Common web units', 'Viewport units', 'Physical units'].map((group) => [
+        <ListSubheader key={`${group}-heading`}>{group}</ListSubheader>,
+        ...cssUnits.filter((unit) => unit.group === group).map((unit) => <MenuItem key={unit.value} value={unit.value}>{unit.label}</MenuItem>),
+      ])}
+    </TextField>
+  )
+}
+
+function ContextField({
+  label,
+  unitKey,
+  value,
+  onChange,
+  isRequired,
+  error,
+}: {
+  label: string
+  unitKey: keyof CssUnitContext
+  value: string
+  onChange: (key: keyof CssUnitContext, value: string) => void
+  isRequired: boolean
+  error: boolean
+}) {
+  return (
+    <TextField
+      label={`${label} (px)`}
+      value={value}
+      onChange={(event) => onChange(unitKey, event.target.value)}
+      slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': `${label} in pixels` } }}
+      error={error}
+      helperText={isRequired ? 'Required for this conversion' : undefined}
+    />
+  )
+}
+
+function unitShortLabel(unit: CssUnit): string {
+  return unit
 }
