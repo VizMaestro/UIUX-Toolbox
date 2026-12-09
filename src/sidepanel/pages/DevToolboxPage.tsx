@@ -39,7 +39,8 @@ export function DevToolboxPage({ showConverter = false, onOpenConverter, onBack 
 }
 
 function CssUnitConverter({ onBack }: { onBack?: () => void }) {
-  const [value, setValue] = useState('32')
+  const [inputValue, setInputValue] = useState('32')
+  const [inputSide, setInputSide] = useState<'source' | 'target'>('source')
   const [fromUnit, setFromUnit] = useState<CssUnit>('px')
   const [toUnit, setToUnit] = useState<CssUnit>('rem')
   const [contextText, setContextText] = useState({
@@ -51,7 +52,7 @@ function CssUnitConverter({ onBack }: { onBack?: () => void }) {
   })
   const [contextOpen, setContextOpen] = useState(false)
 
-  const numericValue = value.trim() === '' ? null : Number(value)
+  const numericValue = inputValue.trim() === '' ? null : Number(inputValue)
   const valueError = numericValue === null
     ? 'Enter a value to convert.'
     : !Number.isFinite(numericValue)
@@ -91,10 +92,14 @@ function CssUnitConverter({ onBack }: { onBack?: () => void }) {
     if (badContext) error = `Enter a number greater than 0 for ${contextLabel[badContext]}.`
   }
 
+  const inputUnit = inputSide === 'source' ? fromUnit : toUnit
+  const outputUnit = inputSide === 'source' ? toUnit : fromUnit
   const convertedValue = !error && numericValue !== null
-    ? convertCssUnit(numericValue, fromUnit, toUnit, context as CssUnitContext)
+    ? convertCssUnit(numericValue, inputUnit, outputUnit, context as CssUnitContext)
     : null
-  const resultText = convertedValue === null ? '' : formatNumber(convertedValue)
+  const convertedText = convertedValue === null ? '' : formatNumber(convertedValue)
+  const sourceText = inputSide === 'source' ? inputValue : convertedText
+  const targetText = inputSide === 'target' ? inputValue : convertedText
 
   function updateContext(key: keyof CssUnitContext, text: string) {
     setContextText((previous) => ({ ...previous, [key]: text }))
@@ -103,7 +108,13 @@ function CssUnitConverter({ onBack }: { onBack?: () => void }) {
   function flipConversion() {
     setFromUnit(toUnit)
     setToUnit(fromUnit)
-    if (convertedValue !== null) setValue(String(convertedValue))
+    if (convertedText !== '') setInputValue(targetText)
+    setInputSide('source')
+  }
+
+  function updateValue(side: 'source' | 'target', text: string) {
+    setInputSide(side)
+    setInputValue(text)
   }
 
   return (
@@ -115,33 +126,36 @@ function CssUnitConverter({ onBack }: { onBack?: () => void }) {
         <p className="page-intro">Translate Figma measurements to CSS and back.</p>
 
         <div className="converter-card">
-          <div className="unit-card-label"><span>Source</span><span>Target</span></div>
+          <div className="unit-card-label">Source</div>
           <div className="unit-pair">
             <TextField
               label="Value"
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': 'Source value', 'aria-invalid': Boolean(valueError), 'aria-describedby': valueError ? 'converter-error' : undefined } }}
-              error={Boolean(valueError)}
+              value={sourceText}
+              onChange={(event) => updateValue('source', event.target.value)}
+              slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': 'Source value', 'aria-invalid': inputSide === 'source' && Boolean(valueError), 'aria-describedby': inputSide === 'source' && valueError ? 'converter-error' : undefined } }}
+              error={inputSide === 'source' && Boolean(valueError)}
             />
             <UnitSelect label="Source unit" value={fromUnit} onChange={setFromUnit} />
           </div>
 
           <div className="swap-control">
             <span />
-            <Tooltip title="Swap source and target">
-              <IconButton aria-label="Swap source and target, using the converted value as the new input" onClick={flipConversion} disabled={Boolean(error)} size="small">
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7h13m0 0-4-4m4 4-4 4M17 17H4m0 0 4 4m-4-4 4-4" /></svg>
+            <Tooltip title="Swap source and target values and units">
+              <IconButton aria-label="Swap source and target values and units" onClick={flipConversion} disabled={Boolean(error)} size="small">
+                <svg className="swap-arrows" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7h13m0 0-4-4m4 4-4 4M17 17H4m0 0 4 4m-4-4 4-4" /></svg>
               </IconButton>
             </Tooltip>
             <span />
           </div>
 
+          <div className="unit-card-label target-label">Target</div>
           <div className="unit-pair target-pair">
             <TextField
-              label="Converted value"
-              value={resultText}
-              slotProps={{ htmlInput: { readOnly: true, 'aria-label': 'Converted value', 'aria-live': 'polite' } }}
+              label="Value"
+              value={targetText}
+              onChange={(event) => updateValue('target', event.target.value)}
+              slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': 'Target value', 'aria-invalid': inputSide === 'target' && Boolean(valueError), 'aria-describedby': inputSide === 'target' && valueError ? 'converter-error' : undefined, 'aria-live': 'polite' } }}
+              error={inputSide === 'target' && Boolean(valueError)}
             />
             <UnitSelect label="Target unit" value={toUnit} onChange={setToUnit} />
           </div>

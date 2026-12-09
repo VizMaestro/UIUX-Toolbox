@@ -42,7 +42,8 @@ h1 { max-width: 330px; margin: 0; font-size: clamp(30px, 10vw, 42px); line-heigh
 .back-link { margin: 0 0 21px; padding: 0; border: 0; background: none; color: #686a62; font: inherit; font-size: 11px; cursor: pointer; }
 .back-link span { margin-right: 5px; }
 .converter-card { padding: 13px; border: 1px solid #e7e7e1; border-radius: 13px; background: #fff; box-shadow: 0 5px 18px #20211f06; }
-.unit-card-label { display: flex; justify-content: space-between; margin: 0 3px 8px; color: #77796e; font-size: 10px; font-weight: 650; }
+.unit-card-label { margin: 0 3px 8px; color: #77796e; font-size: 10px; font-weight: 650; }
+.unit-card-label.target-label { margin-top: 0; }
 .unit-pair { display: grid; grid-template-columns: minmax(0, 1fr) 108px; align-items: start; gap: 8px; }
 .unit-pair .MuiFormControl-root { min-width: 0; }
 .unit-pair .MuiInputBase-root { font-size: 13px; }
@@ -51,6 +52,7 @@ h1 { max-width: 330px; margin: 0; font-size: clamp(30px, 10vw, 42px); line-heigh
 .swap-control { display: flex; align-items: center; gap: 10px; margin: 8px 0; color: #73756d; }
 .swap-control > span { height: 1px; flex: 1; background: #edede8; }
 .swap-control .MuiIconButton-root { width: 34px; height: 34px; color: #4d551f; }
+.swap-arrows { transform: rotate(90deg); }
 .swap-control .MuiIconButton-root.Mui-disabled { color: #a3a59b; background: #f7f7f5; }
 .target-pair { margin-bottom: 2px; }
 .target-pair input { font-weight: 650; }
