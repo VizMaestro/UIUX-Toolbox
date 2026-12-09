@@ -1,4 +1,4 @@
-export function WelcomePage() {
+export function WelcomePage({ onOpenDevToolbox }: { onOpenDevToolbox: () => void }) {
   return (
     <section className="welcome" aria-labelledby="welcome-title">
       <p className="eyebrow">YOUR CREATIVE WORKSPACE</p>
@@ -10,6 +10,7 @@ export function WelcomePage() {
         <span className="status-dot" aria-hidden="true" />
         <span>Your toolbox is ready for what’s next.</span>
       </div>
+      <button className="primary-button welcome-action" onClick={onOpenDevToolbox}>Open Dev Toolbox <span aria-hidden="true">→</span></button>
     </section>
   )
 }
