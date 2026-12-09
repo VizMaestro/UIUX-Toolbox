@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "UIUX Toolbox",
+  "version": "0.1.0",
+  "description": "A unified productivity toolkit for UI/UX designers and web developers.",
+  "permissions": ["sidePanel"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open UIUX Toolbox"
+  },
+  "side_panel": {
+    "default_path": "index.html"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}
