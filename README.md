@@ -31,6 +31,17 @@ npm run build
 
 The Chrome-loadable unpacked extension is written to `dist/`.
 
+## End-to-end tests
+
+Install Playwright's Chromium browser once, then run the UI checks:
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+The Playwright config starts the local Vite app and checks the converter at a narrow side-panel width.
+
 ## Load in Chrome
 
 1. Run `npm run build`.

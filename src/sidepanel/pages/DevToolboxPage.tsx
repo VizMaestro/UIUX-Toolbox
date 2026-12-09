@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createTheme, IconButton, ListSubheader, MenuItem, TextField, ThemeProvider, Tooltip } from '@mui/material'
 import { convertCssUnit, cssUnits, type CssUnit, type CssUnitContext } from '../utils/cssUnits'
 
@@ -49,6 +49,7 @@ function CssUnitConverter({ onBack }: { onBack?: () => void }) {
     viewportWidthPx: '',
     viewportHeightPx: '',
   })
+  const [contextOpen, setContextOpen] = useState(false)
 
   const numericValue = value.trim() === '' ? null : Number(value)
   const valueError = numericValue === null
@@ -75,6 +76,11 @@ function CssUnitConverter({ onBack }: { onBack?: () => void }) {
       requiredContext.add('viewportHeightPx')
     }
   }
+
+  const missingContext = [...requiredContext].some((key) => isContextInvalid(key, context, true))
+  useEffect(() => {
+    if (missingContext) setContextOpen(true)
+  }, [missingContext])
 
   let error = valueError
   if (!error) {
@@ -142,18 +148,20 @@ function CssUnitConverter({ onBack }: { onBack?: () => void }) {
 
           {error && <p className="error-message" id="converter-error" role="alert">{error}</p>}
 
-          <div className="context-heading">
-            <span className="field-label">Conversion context</span>
-            <span>Only needed for relative units</span>
-          </div>
-          <div className="context-grid">
-            <ContextField label="Root font size" unitKey="rootFontSizePx" value={contextText.rootFontSizePx} onChange={updateContext} isRequired={requiredContext.has('rootFontSizePx')} error={hasContextError('rootFontSizePx', context)} />
-            <ContextField label="Element font size" unitKey="elementFontSizePx" value={contextText.elementFontSizePx} onChange={updateContext} isRequired={requiredContext.has('elementFontSizePx')} error={hasContextError('elementFontSizePx', context)} />
-            <ContextField label="% reference size" unitKey="percentReferencePx" value={contextText.percentReferencePx} onChange={updateContext} isRequired={requiredContext.has('percentReferencePx')} error={hasContextError('percentReferencePx', context)} />
-            <ContextField label="Viewport width" unitKey="viewportWidthPx" value={contextText.viewportWidthPx} onChange={updateContext} isRequired={requiredContext.has('viewportWidthPx')} error={hasContextError('viewportWidthPx', context)} />
-            <ContextField label="Viewport height" unitKey="viewportHeightPx" value={contextText.viewportHeightPx} onChange={updateContext} isRequired={requiredContext.has('viewportHeightPx')} error={hasContextError('viewportHeightPx', context)} />
-          </div>
-          <p className="helper-text">All context values are in px. % depends on the CSS property and its containing block.</p>
+          <details className="context-disclosure" open={contextOpen} onToggle={(event) => setContextOpen(event.currentTarget.open)}>
+            <summary>
+              <span className="context-summary-title">Conversion context</span>
+              <span className="context-summary-note">{missingContext ? 'Needed for this conversion' : 'Defaults: root 16 px · element 16 px'}</span>
+            </summary>
+            <div className="context-grid">
+              <ContextField label="Root font size" unitKey="rootFontSizePx" value={contextText.rootFontSizePx} onChange={updateContext} error={isContextInvalid('rootFontSizePx', context, requiredContext.has('rootFontSizePx'))} />
+              <ContextField label="Element font size" unitKey="elementFontSizePx" value={contextText.elementFontSizePx} onChange={updateContext} error={isContextInvalid('elementFontSizePx', context, requiredContext.has('elementFontSizePx'))} />
+              <ContextField label="% reference size" unitKey="percentReferencePx" value={contextText.percentReferencePx} onChange={updateContext} error={isContextInvalid('percentReferencePx', context, requiredContext.has('percentReferencePx'))} />
+              <ContextField label="Viewport width" unitKey="viewportWidthPx" value={contextText.viewportWidthPx} onChange={updateContext} error={isContextInvalid('viewportWidthPx', context, requiredContext.has('viewportWidthPx'))} />
+              <ContextField label="Viewport height" unitKey="viewportHeightPx" value={contextText.viewportHeightPx} onChange={updateContext} error={isContextInvalid('viewportHeightPx', context, requiredContext.has('viewportHeightPx'))} />
+            </div>
+            <p className="helper-text">All context values are in px. % depends on the CSS property and its containing block.</p>
+          </details>
         </div>
 
         <p className="converter-tip">Physical units use the CSS standard ratio of 96 px per inch. Viewport and % results need the matching design or layout size.</p>
@@ -170,9 +178,9 @@ const contextLabel: Record<keyof CssUnitContext, string> = {
   viewportHeightPx: 'viewport height',
 }
 
-function hasContextError(key: keyof CssUnitContext, context: Record<keyof CssUnitContext, number | null>): boolean {
+function isContextInvalid(key: keyof CssUnitContext, context: Record<keyof CssUnitContext, number | null>, required = false): boolean {
   const value = context[key]
-  return value !== null && (!Number.isFinite(value) || value <= 0)
+  return value === null ? required : (!Number.isFinite(value) || value <= 0)
 }
 
 function formatNumber(value: number): string {
@@ -195,14 +203,12 @@ function ContextField({
   unitKey,
   value,
   onChange,
-  isRequired,
   error,
 }: {
   label: string
   unitKey: keyof CssUnitContext
   value: string
   onChange: (key: keyof CssUnitContext, value: string) => void
-  isRequired: boolean
   error: boolean
 }) {
   return (
@@ -212,7 +218,7 @@ function ContextField({
       onChange={(event) => onChange(unitKey, event.target.value)}
       slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': `${label} in pixels` } }}
       error={error}
-      helperText={isRequired ? 'Required for this conversion' : undefined}
+      helperText={error ? 'Enter a number greater than 0' : undefined}
     />
   )
 }
