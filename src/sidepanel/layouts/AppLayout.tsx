@@ -3,7 +3,7 @@ import { ToolboxMark } from '../components/ToolboxMark'
 
 interface AppLayoutProps {
   children: ReactNode
-  currentPage: 'home' | 'dev-toolbox' | 'css-unit-converter'
+  currentPage: 'home' | 'dev-toolbox' | 'css-unit-converter' | 'pixel-inspector'
   onNavigate: (page: 'home' | 'dev-toolbox') => void
 }
 

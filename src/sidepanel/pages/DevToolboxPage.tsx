@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createTheme, IconButton, ListSubheader, MenuItem, TextField, ThemeProvider, Tooltip } from '@mui/material'
+import { PixelInspectorPage } from './PixelInspectorPage'
 import { convertCssUnit, cssUnits, type CssUnit, type CssUnitContext } from '../utils/cssUnits'
 
 interface DevToolboxPageProps {
   showConverter?: boolean
+  showPixelInspector?: boolean
   onOpenConverter?: () => void
+  onOpenPixelInspector?: () => void
   onBack?: () => void
 }
 
@@ -21,8 +24,9 @@ const materialTheme = createTheme({
   },
 })
 
-export function DevToolboxPage({ showConverter = false, onOpenConverter, onBack }: DevToolboxPageProps) {
+export function DevToolboxPage({ showConverter = false, showPixelInspector = false, onOpenConverter, onOpenPixelInspector, onBack }: DevToolboxPageProps) {
   if (showConverter) return <CssUnitConverter onBack={onBack} />
+  if (showPixelInspector) return <PixelInspectorPage onBack={onBack} />
 
   return (
     <section className="toolbox-page" aria-labelledby="dev-toolbox-title">
@@ -32,6 +36,11 @@ export function DevToolboxPage({ showConverter = false, onOpenConverter, onBack 
       <button className="tool-card" onClick={onOpenConverter}>
         <span className="tool-icon" aria-hidden="true">↔</span>
         <span className="tool-card-copy"><strong>CSS Unit Converter</strong><span>Translate design values into CSS lengths.</span></span>
+        <span className="tool-arrow" aria-hidden="true">→</span>
+      </button>
+      <button className="tool-card" onClick={onOpenPixelInspector}>
+        <span className="tool-icon inspector-icon" aria-hidden="true">⊙</span>
+        <span className="tool-card-copy"><strong>Pixel Inspector</strong><span>Measure an element on the active tab.</span></span>
         <span className="tool-arrow" aria-hidden="true">→</span>
       </button>
     </section>

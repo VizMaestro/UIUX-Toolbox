@@ -1,12 +1,12 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Dev Toolbox', exact: true }).click()
-  await page.getByRole('button', { name: /CSS Unit Converter/ }).click()
 })
 
 test('converts px to rem and flips the converted value back to the source', async ({ page }) => {
+  await openCssConverter(page)
   const sourceValue = page.getByRole('textbox', { name: 'Source value' })
   const targetValue = page.getByRole('textbox', { name: 'Target value' })
 
@@ -21,6 +21,7 @@ test('converts px to rem and flips the converted value back to the source', asyn
 })
 
 test('recalculates the source while typing in the target field', async ({ page }) => {
+  await openCssConverter(page)
   const sourceValue = page.getByRole('textbox', { name: 'Source value' })
   const targetValue = page.getByRole('textbox', { name: 'Target value' })
 
@@ -35,6 +36,7 @@ test('recalculates the source while typing in the target field', async ({ page }
 })
 
 test('supports px to points, target-side entry, and reversing both value and units', async ({ page }) => {
+  await openCssConverter(page)
   const sourceValue = page.getByRole('textbox', { name: 'Source value' })
   const targetValue = page.getByRole('textbox', { name: 'Target value' })
 
@@ -52,6 +54,7 @@ test('supports px to points, target-side entry, and reversing both value and uni
 })
 
 test('opens required context for relative units and converts percentages', async ({ page }) => {
+  await openCssConverter(page)
   await page.getByRole('combobox', { name: 'Target unit' }).click()
   await page.getByRole('option', { name: '% · reference size' }).click()
 
@@ -62,6 +65,7 @@ test('opens required context for relative units and converts percentages', async
 })
 
 test('converts viewport and physical CSS units with the supplied context', async ({ page }) => {
+  await openCssConverter(page)
   await page.getByRole('textbox', { name: 'Source value' }).fill('50')
   await page.getByRole('combobox', { name: 'Source unit' }).click()
   await page.getByRole('option', { name: 'vw · viewport width' }).click()
@@ -76,6 +80,7 @@ test('converts viewport and physical CSS units with the supplied context', async
 })
 
 test('validates empty and negative source values', async ({ page }) => {
+  await openCssConverter(page)
   const sourceValue = page.getByRole('textbox', { name: 'Source value' })
 
   await sourceValue.fill('')
@@ -85,7 +90,12 @@ test('validates empty and negative source values', async ({ page }) => {
 })
 
 test('fits a narrow 320 px side panel without horizontal scrolling', async ({ page }) => {
+  await openCssConverter(page)
   await page.setViewportSize({ width: 320, height: 800 })
   const widths = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }))
   expect(widths.document).toBeLessThanOrEqual(widths.viewport)
 })
+
+async function openCssConverter(page: Page) {
+  await page.getByRole('button', { name: /CSS Unit Converter/ }).click()
+}
