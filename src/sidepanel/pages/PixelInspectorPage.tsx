@@ -169,7 +169,7 @@ function InspectionResult({ inspection }: { inspection: PixelInspection }) {
           <button className="copy-css-button" onClick={() => void copyCss()}>Copy CSS</button>
         </div>
         <p className="css-property-count">{getCssDeclarations(inspection).length} visual declarations</p>
-        <p className="css-size-note">Dimensions are shown for reference; the Figma importer preserves layer size and position.</p>
+        <p className="css-size-note">Width, height, and position are excluded from copied CSS.</p>
         <pre><code>{css}</code></pre>
         <p className="copy-css-status" role="status" aria-live="polite">{copyMessage}</p>
         <p className="figma-handoff">To apply in Figma, run the UIUX CSS Importer plugin, paste this CSS into its field, and choose Apply to selection.</p>

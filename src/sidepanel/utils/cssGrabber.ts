@@ -4,11 +4,7 @@ type Declaration = { cssName: string; value: string }
 
 export function getCssDeclarations(inspection: PixelInspection): Declaration[] {
   const styles = inspection.styles
-  const declarations: Declaration[] = [
-    { cssName: 'width', value: `${inspection.width}px` },
-    { cssName: 'height', value: `${inspection.height}px` },
-    { cssName: 'box-sizing', value: 'border-box' },
-  ]
+  const declarations: Declaration[] = []
 
   addIfMeaningful(declarations, 'color', styles.color, styles.color !== 'rgba(0, 0, 0, 0)')
   addIfMeaningful(declarations, 'background-color', styles.backgroundColor, styles.backgroundColor !== 'rgba(0, 0, 0, 0)')

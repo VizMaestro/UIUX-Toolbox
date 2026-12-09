@@ -29,7 +29,7 @@ The extension requests access to the active tab only after the toolbar action. I
 
 Open **Dev Toolbox → Pixel Inspector**, then turn inspection on. Hover to preview measurements and click an element to pin it. The inspector prevents page click handlers and link navigation while pinned. Stop with the side-panel toggle or Escape. Switching tabs stops inspection.
 
-The panel shows the element selector, width, height, viewport position, padding, border, margin, and useful computed visual styles. **Copy CSS** exports colors, typography, spacing, borders, radius, opacity, and shadows when present. It also includes measured width and height for CSS reference; the Figma importer ignores sizing and position so the selected layer keeps its dimensions and placement.
+The panel shows the element selector, width, height, viewport position, padding, border, margin, and useful computed visual styles. **Copy CSS** exports colors, typography, spacing, borders, radius, opacity, and shadows when present. Width, height, and position are intentionally excluded from copied CSS and ignored by the Figma importer so the selected layer keeps its size and placement.
 
 ### Apply copied styles in Figma
 
