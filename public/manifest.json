@@ -3,7 +3,7 @@
   "name": "UIUX Toolbox",
   "version": "0.1.0",
   "description": "A unified productivity toolkit for UI/UX designers and web developers.",
-  "permissions": ["sidePanel", "activeTab", "scripting"],
+  "permissions": ["sidePanel", "activeTab", "scripting", "storage"],
   "background": {
     "service_worker": "background.js",
     "type": "module"

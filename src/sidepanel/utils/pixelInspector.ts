@@ -6,6 +6,8 @@ export interface BoxEdges {
 }
 
 export interface PixelInspection {
+  selected: boolean
+  hasText: boolean
   tagName: string
   id: string | null
   className: string | null
@@ -16,45 +18,92 @@ export interface PixelInspection {
   padding: BoxEdges
   border: BoxEdges
   margin: BoxEdges
+  styles: VisualStyles
 }
 
-export type PixelInspectionOutcome =
-  | { status: 'selected'; inspection: PixelInspection }
-  | { status: 'cancelled' }
+export interface VisualStyles {
+  color: string
+  backgroundColor: string
+  fontFamily: string
+  fontSize: string
+  fontWeight: string
+  lineHeight: string
+  letterSpacing: string
+  textAlign: string
+  textDecoration: string
+  opacity: string
+  paddingTop: string
+  paddingRight: string
+  paddingBottom: string
+  paddingLeft: string
+  marginTop: string
+  marginRight: string
+  marginBottom: string
+  marginLeft: string
+  borderTopWidth: string
+  borderRightWidth: string
+  borderBottomWidth: string
+  borderLeftWidth: string
+  borderTopStyle: string
+  borderRightStyle: string
+  borderBottomStyle: string
+  borderLeftStyle: string
+  borderTopColor: string
+  borderRightColor: string
+  borderBottomColor: string
+  borderLeftColor: string
+  borderRadius: string
+  boxShadow: string
+}
 
-export async function inspectActiveTab(onTabSelected: (tabId: number) => void): Promise<PixelInspectionOutcome> {
-  const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
-  if (activeTab?.id === undefined) {
-    throw new Error('No active tab is available to inspect.')
+export interface PixelInspectorTarget {
+  tabId: number
+  origin: string
+}
+
+export type PixelInspectorRuntimeMessage =
+  | { type: 'pixel-inspector:target'; target: PixelInspectorTarget }
+  | { type: 'pixel-inspector:update'; tabId: number; inspection: PixelInspection }
+  | { type: 'pixel-inspector:stopped'; tabId: number; reason: 'cancelled' | 'tab-switched' }
+
+export async function getPixelInspectorTarget(): Promise<PixelInspectorTarget | null> {
+  const { pixelInspectorTarget } = await chrome.storage.session.get('pixelInspectorTarget') as {
+    pixelInspectorTarget?: PixelInspectorTarget
   }
-  onTabSelected(activeTab.id)
-
-  const [injection] = await chrome.scripting.executeScript({
-    target: { tabId: activeTab.id },
-    func: installElementPicker,
-  })
-
-  const outcome = injection?.result as PixelInspectionOutcome | undefined
-  if (!outcome) throw new Error('The element picker did not return a result.')
-  return outcome
+  return pixelInspectorTarget ?? null
 }
 
-export async function cancelActiveTabInspection(tabId: number): Promise<void> {
+export async function inspectTab(tabId: number, onTabSelected: (tabId: number) => void): Promise<void> {
+  onTabSelected(tabId)
+
   await chrome.scripting.executeScript({
     target: { tabId },
-    func: cancelElementPicker,
+    func: installElementPicker,
+    args: [tabId],
   })
 }
 
-function cancelElementPicker(): void {
-  const overlay = document.getElementById('uiux-toolbox-pixel-inspector-overlay')
-  if (!overlay) return
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+export async function cancelActiveTabInspection(tabId: number, reason: 'cancelled' | 'tab-switched' = 'cancelled'): Promise<void> {
+  const [result] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: requestElementPickerStop,
+    args: [reason],
+  })
+  if (!result?.result) {
+    await chrome.runtime.sendMessage({ type: 'pixel-inspector:stopped', tabId, reason })
+  }
 }
 
-function installElementPicker(): Promise<PixelInspectionOutcome> {
-  return new Promise((resolve) => {
+function requestElementPickerStop(reason: 'cancelled' | 'tab-switched'): boolean {
+  const overlay = document.getElementById('uiux-toolbox-pixel-inspector-overlay')
+  if (!overlay) return false
+  document.dispatchEvent(new CustomEvent('uiux-toolbox:stop-picker', { detail: reason }))
+  return true
+}
+
+function installElementPicker(tabId: number): void {
     const overlayId = 'uiux-toolbox-pixel-inspector-overlay'
+    document.dispatchEvent(new CustomEvent('uiux-toolbox:stop-picker', { detail: 'cancelled' }))
     document.getElementById(overlayId)?.remove()
 
     const host = document.createElement('div')
@@ -80,7 +129,7 @@ function installElementPicker(): Promise<PixelInspectionOutcome> {
     const instructions = document.createElement('div')
     instructions.className = 'instructions'
     instructions.setAttribute('role', 'status')
-    instructions.textContent = 'Hover to highlight · click an element to inspect'
+    instructions.textContent = 'Hover to inspect · click to pin safely'
     const escapeHint = document.createElement('kbd')
     escapeHint.textContent = 'Esc'
     instructions.append(escapeHint)
@@ -93,6 +142,7 @@ function installElementPicker(): Promise<PixelInspectionOutcome> {
     document.documentElement.append(host)
 
     let hoveredElement: Element | null = null
+    let pinnedElement: Element | null = null
     const round = (value: number): number => Math.round(value * 100) / 100
 
     const findElement = (event: Event): Element | null => {
@@ -100,12 +150,6 @@ function installElementPicker(): Promise<PixelInspectionOutcome> {
         if (target instanceof Element && !shadow.contains(target) && target !== host) return target
       }
       return event.target instanceof Element ? event.target : null
-    }
-
-    const describeElement = (element: Element): string => {
-      const id = element.id ? `#${element.id}` : ''
-      const classNames = Array.from(element.classList).slice(0, 3).map((name) => `.${name}`).join('')
-      return `${element.tagName.toLowerCase()}${id}${classNames}`
     }
 
     const updateHighlight = (element: Element | null): void => {
@@ -126,28 +170,20 @@ function installElementPicker(): Promise<PixelInspectionOutcome> {
       const labelLeft = Math.max(8, Math.min(rect.left - 2, window.innerWidth - labelWidth - 8))
       label.style.left = `${labelLeft - rect.left - 2}px`
       label.classList.toggle('below', rect.top < 46)
+      void chrome.runtime.sendMessage({
+        type: 'pixel-inspector:update',
+        tabId,
+        inspection: measureElement(element, element === pinnedElement),
+      }).catch(() => undefined)
     }
 
-    const onPointerMove = (event: PointerEvent): void => updateHighlight(findElement(event))
-    const onScrollOrResize = (): void => updateHighlight(hoveredElement)
-
-    const cleanup = (): void => {
-      document.removeEventListener('pointermove', onPointerMove, true)
-      document.removeEventListener('click', onClick, true)
-      document.removeEventListener('keydown', onKeyDown, true)
-      window.removeEventListener('scroll', onScrollOrResize, true)
-      window.removeEventListener('resize', onScrollOrResize)
-      host.remove()
+    const describeElement = (element: Element): string => {
+      const id = element.id ? `#${element.id}` : ''
+      const classNames = Array.from(element.classList).slice(0, 3).map((name) => `.${name}`).join('')
+      return `${element.tagName.toLowerCase()}${id}${classNames}`
     }
 
-    const onClick = (event: MouseEvent): void => {
-      const element = findElement(event)
-      if (!element) return
-
-      event.preventDefault()
-      event.stopPropagation()
-      event.stopImmediatePropagation()
-
+    const measureElement = (element: Element, selected: boolean): PixelInspection => {
       const rect = element.getBoundingClientRect()
       const computed = window.getComputedStyle(element)
       const edges = (prefix: 'padding' | 'border' | 'margin'): BoxEdges => ({
@@ -157,7 +193,9 @@ function installElementPicker(): Promise<PixelInspectionOutcome> {
         left: prefix === 'border' ? computed.borderLeftWidth : computed.getPropertyValue(`${prefix}-left`),
       })
 
-      const inspection: PixelInspection = {
+      return {
+        selected,
+        hasText: Boolean(element.textContent?.trim()),
         tagName: element.tagName.toLowerCase(),
         id: element.id || null,
         className: element.getAttribute('class')?.trim() || null,
@@ -168,25 +206,107 @@ function installElementPicker(): Promise<PixelInspectionOutcome> {
         padding: edges('padding'),
         border: edges('border'),
         margin: edges('margin'),
+        styles: {
+          color: computed.color,
+          backgroundColor: computed.backgroundColor,
+          fontFamily: computed.fontFamily,
+          fontSize: computed.fontSize,
+          fontWeight: computed.fontWeight,
+          lineHeight: computed.lineHeight,
+          letterSpacing: computed.letterSpacing,
+          textAlign: computed.textAlign,
+          textDecoration: computed.textDecorationLine,
+          opacity: computed.opacity,
+          paddingTop: computed.paddingTop,
+          paddingRight: computed.paddingRight,
+          paddingBottom: computed.paddingBottom,
+          paddingLeft: computed.paddingLeft,
+          marginTop: computed.marginTop,
+          marginRight: computed.marginRight,
+          marginBottom: computed.marginBottom,
+          marginLeft: computed.marginLeft,
+          borderTopWidth: computed.borderTopWidth,
+          borderRightWidth: computed.borderRightWidth,
+          borderBottomWidth: computed.borderBottomWidth,
+          borderLeftWidth: computed.borderLeftWidth,
+          borderTopStyle: computed.borderTopStyle,
+          borderRightStyle: computed.borderRightStyle,
+          borderBottomStyle: computed.borderBottomStyle,
+          borderLeftStyle: computed.borderLeftStyle,
+          borderTopColor: computed.borderTopColor,
+          borderRightColor: computed.borderRightColor,
+          borderBottomColor: computed.borderBottomColor,
+          borderLeftColor: computed.borderLeftColor,
+          borderRadius: computed.borderRadius,
+          boxShadow: computed.boxShadow,
+        },
       }
-
-      cleanup()
-      resolve({ status: 'selected', inspection })
     }
 
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return
+    const onPointerMove = (event: PointerEvent): void => {
+      if (!pinnedElement) updateHighlight(findElement(event))
+    }
+    const onScrollOrResize = (): void => updateHighlight(hoveredElement)
+    const suppressPageInteraction = (event: Event): void => {
+      if (!pinnedElement) return
       event.preventDefault()
       event.stopPropagation()
       event.stopImmediatePropagation()
+    }
+    const onPointerDown = (event: PointerEvent): void => {
+      if (event.button !== 0 || pinnedElement) {
+        suppressPageInteraction(event)
+        return
+      }
+      const element = findElement(event) ?? hoveredElement
+      if (!element) return
+      event.preventDefault()
+      event.stopPropagation()
+      event.stopImmediatePropagation()
+      pinnedElement = element
+      updateHighlight(element)
+      instructions.textContent = 'Element selected · page actions blocked · press Escape to stop'
+      instructions.append(escapeHint)
+    }
+
+    const cleanup = (): void => {
+      document.removeEventListener('pointermove', onPointerMove, true)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('mousedown', suppressPageInteraction, true)
+      document.removeEventListener('click', suppressPageInteraction, true)
+      document.removeEventListener('auxclick', suppressPageInteraction, true)
+      document.removeEventListener('keydown', onKeyDown, true)
+      document.removeEventListener('uiux-toolbox:stop-picker', onStopPicker as EventListener, true)
+      window.removeEventListener('scroll', onScrollOrResize, true)
+      window.removeEventListener('resize', onScrollOrResize)
+      host.remove()
+    }
+
+    const stop = (reason: 'cancelled' | 'tab-switched'): void => {
       cleanup()
-      resolve({ status: 'cancelled' })
+      void chrome.runtime.sendMessage({ type: 'pixel-inspector:stopped', tabId, reason }).catch(() => undefined)
+    }
+
+    const onStopPicker = (event: CustomEvent<'cancelled' | 'tab-switched'>): void => stop(event.detail)
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        event.stopImmediatePropagation()
+        stop('cancelled')
+        return
+      }
+      if (pinnedElement) suppressPageInteraction(event)
     }
 
     document.addEventListener('pointermove', onPointerMove, true)
-    document.addEventListener('click', onClick, true)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('mousedown', suppressPageInteraction, true)
+    document.addEventListener('click', suppressPageInteraction, true)
+    document.addEventListener('auxclick', suppressPageInteraction, true)
     document.addEventListener('keydown', onKeyDown, true)
+    document.addEventListener('uiux-toolbox:stop-picker', onStopPicker as EventListener, true)
     window.addEventListener('scroll', onScrollOrResize, true)
     window.addEventListener('resize', onScrollOrResize)
-  })
 }

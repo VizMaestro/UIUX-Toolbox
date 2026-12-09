@@ -85,6 +85,7 @@ h1 { max-width: 330px; margin: 0; font-size: clamp(30px, 10vw, 42px); line-heigh
 .inspector-card { padding: 14px; border: 1px solid #e7e7e1; border-radius: 13px; background: #fff; }
 .inspector-actions { display: flex; align-items: stretch; gap: 8px; }
 .inspector-start { min-width: 0; flex: 1; margin-top: 0; }
+.inspector-start[aria-pressed="true"] { background: #59641d; }
 .inspector-start:disabled { cursor: wait; opacity: .72; }
 .inspector-cancel { padding: 0 12px; border: 1px solid #e4e5df; border-radius: 10px; background: #fff; color: #4c4e46; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 .inspector-cancel:disabled { color: #a0a197; cursor: wait; }
@@ -102,4 +103,13 @@ h1 { max-width: 330px; margin: 0; font-size: clamp(30px, 10vw, 42px); line-heigh
 .box-model-group dl div { min-width: 0; padding: 7px 5px; border: 1px solid #eeefe9; border-radius: 7px; text-align: center; }
 .box-model-group dt { color: #92938c; font-size: 8px; }
 .box-model-group dd { overflow-wrap: anywhere; margin: 4px 0 0; color: #30312b; font-size: 9px; font-weight: 600; }
+.css-grabber { margin-top: 16px; padding-top: 13px; border-top: 1px solid #edede8; }
+.css-grabber-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.css-grabber-heading h3 { margin: 0; font-size: 12px; }
+.copy-css-button { padding: 7px 10px; border: 1px solid #dfe1d6; border-radius: 7px; background: #f7f8f2; color: #414719; font: inherit; font-size: 10px; font-weight: 650; cursor: pointer; }
+.css-property-count { margin: 5px 0 8px; color: #85867e; font-size: 9px; }
+.css-size-note { margin: -3px 0 8px; color: #77796e; font-size: 9px; line-height: 1.4; }
+.css-grabber pre { overflow: auto; max-height: 220px; margin: 0; padding: 10px; border-radius: 8px; background: #242522; color: #edf0dc; font: 9px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+.copy-css-status { min-height: 14px; margin: 7px 0 0; color: #59641d; font-size: 9px; line-height: 1.45; }
+.figma-handoff { margin: 5px 0 0; color: #85867e; font-size: 9px; line-height: 1.45; }
 button:focus-visible { outline: 3px solid #a1b53c; outline-offset: 2px; }

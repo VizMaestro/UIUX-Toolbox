@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 16px; color: #20211f; font: 13px/1.45 Inter, ui-sans-serif, system-ui, sans-serif; }
+      h1 { margin: 0; font-size: 18px; }
+      p { margin: 7px 0 12px; color: #686a62; }
+      textarea { width: 100%; height: 230px; resize: vertical; padding: 10px; border: 1px solid #d8d9d2; border-radius: 8px; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .actions { display: flex; gap: 8px; margin-top: 10px; }
+      button { min-height: 36px; padding: 0 12px; border: 1px solid #d8d9d2; border-radius: 7px; background: white; color: #33352e; font: inherit; font-weight: 600; cursor: pointer; }
+      button.primary { flex: 1; border-color: #20211f; background: #20211f; color: white; }
+      #status { min-height: 36px; margin-top: 11px; color: #59641d; }
+      .note { font-size: 11px; }
+    </style>
+  </head>
+  <body>
+    <h1>UIUX CSS Importer</h1>
+    <p>Select a layer in Figma, paste CSS copied from UIUX Toolbox, then apply supported visual properties. The layer's size and position stay unchanged.</p>
+    <textarea id="css" aria-label="CSS to import" placeholder="Paste CSS here, for example:\n.card {\n  width: 240px;\n  background-color: #f5f5f5;\n  border-radius: 12px;\n}"></textarea>
+    <div class="actions">
+      <button id="paste">Paste clipboard</button>
+      <button id="apply" class="primary">Apply to selection</button>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+    <p class="note">Supported where the selected layer allows it: fills, strokes, corner radius, opacity, shadows, and text size/weight/spacing. Width, height, and position are intentionally ignored. Unsupported CSS is skipped.</p>
+    <script>
+      const cssInput = document.getElementById('css');
+      const status = document.getElementById('status');
+      document.getElementById('paste').addEventListener('click', async () => {
+        try {
+          cssInput.value = await navigator.clipboard.readText();
+          status.textContent = 'CSS pasted from clipboard.';
+        } catch {
+          status.textContent = 'Clipboard read is unavailable here. Click the CSS field and press Ctrl+V or ⌘V.';
+          cssInput.focus();
+        }
+      });
+      document.getElementById('apply').addEventListener('click', () => {
+        if (!cssInput.value.trim()) {
+          status.textContent = 'Paste CSS before applying.';
+          return;
+        }
+        parent.postMessage({ pluginMessage: { type: 'apply-css', css: cssInput.value } }, '*');
+      });
+      onmessage = (event) => {
+        const message = event.data.pluginMessage;
+        if (message && message.type === 'result') status.textContent = message.text;
+      };
+    </script>
+  </body>
+</html>
