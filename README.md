@@ -1,6 +1,6 @@
 # UIUX Toolbox
 
-A Chrome side panel with practical tools for design-to-code work. The current build includes the Dev Toolbox, a Figma-friendly CSS Unit Converter, and the Pixel Inspector with a CSS Grabber.
+A Chrome side panel with practical tools for design-to-code work. The current build includes a CSS Unit Converter, Pixel Inspector with CSS Grabber, Font Finder, and Stack Detector. The repository also contains an optional local Figma CSS importer plugin.
 
 ## Requirements
 
@@ -24,6 +24,18 @@ The production extension is written to `dist/`.
 3. Open a normal webpage and click the UIUX Toolbox toolbar icon to open the side panel.
 
 The extension requests access to the active tab only after the toolbar action. It does not declare persistent host access. Chrome pages, the Web Store, PDFs, local files, and some protected pages cannot be inspected.
+
+## Stack Detector
+
+Open **Dev Toolbox → Stack Detector** and choose **Scan this page**. The scan runs only after that click and checks publicly observable page signals locally: JavaScript globals in the page's main world, framework runtime markers on mounted elements, recognizable DOM markers, generator metadata, and script, stylesheet, module-preload, and already-loaded resource URLs. The detector does not fetch those resources. Results are grouped into frameworks, libraries, analytics, CMS, and infrastructure, with the signal shown as evidence for each result. Choose **Rescan this page** to check the current page again.
+
+Stack detection uses the existing `activeTab` and `scripting` permissions. It does not request more permissions, send page data to a server, contact a detection service, or load remote resources. Detection results are temporary in the side panel. Clipboard History is not part of the extension.
+
+This is evidence-based detection, not a complete inventory. Minification, bundled code, hidden globals, or removed metadata can prevent detection; sites using custom code may expose no supported framework at all. A detected script or asset URL shows that a resource is referenced or has been loaded by the page; it does not prove every feature of that technology is actively used. The empty state means no supported signal was visible, not that the site has no framework. Chrome-restricted pages cannot be scanned.
+
+## Font Finder
+
+Open **Dev Toolbox → Font Finder** and choose **Scan this page**. It groups visible text by preferred computed CSS font family and shows the sizes, weights, styles, and counts found. A family may have multiple fallback lists; the browser tries those choices in order, and the exact rendered font can depend on the device and available glyphs. The extension does not download or look up fonts externally.
 
 ## Pixel Inspector and CSS Grabber
 
@@ -49,4 +61,4 @@ npm run build
 npm run test:e2e
 ```
 
-The Playwright suite covers converter behavior, the inspector's live hover and pin flow, blocked page actions, CSS copy feedback, Figma importer size preservation, and the narrow side-panel layout.
+The Playwright suite covers converter behavior, the inspector's live hover and pin flow, blocked page actions, CSS copy feedback, Figma importer size preservation, Font Finder, Stack Detector, and the narrow side-panel layout.
