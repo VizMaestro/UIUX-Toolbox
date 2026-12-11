@@ -8,6 +8,7 @@ interface DevToolboxPageProps {
   showPixelInspector?: boolean
   onOpenConverter?: () => void
   onOpenPixelInspector?: () => void
+  onOpenFontFinder?: () => void
   onBack?: () => void
 }
 
@@ -24,7 +25,7 @@ const materialTheme = createTheme({
   },
 })
 
-export function DevToolboxPage({ showConverter = false, showPixelInspector = false, onOpenConverter, onOpenPixelInspector, onBack }: DevToolboxPageProps) {
+export function DevToolboxPage({ showConverter = false, showPixelInspector = false, onOpenConverter, onOpenPixelInspector, onOpenFontFinder, onBack }: DevToolboxPageProps) {
   if (showConverter) return <CssUnitConverter onBack={onBack} />
   if (showPixelInspector) return <PixelInspectorPage onBack={onBack} />
 
@@ -41,6 +42,11 @@ export function DevToolboxPage({ showConverter = false, showPixelInspector = fal
       <button className="tool-card" onClick={onOpenPixelInspector}>
         <span className="tool-icon inspector-icon" aria-hidden="true">⊙</span>
         <span className="tool-card-copy"><strong>Pixel Inspector</strong><span>Measure an element on the active tab.</span></span>
+        <span className="tool-arrow" aria-hidden="true">→</span>
+      </button>
+      <button className="tool-card" onClick={onOpenFontFinder}>
+        <span className="tool-icon font-icon" aria-hidden="true">Aa</span>
+        <span className="tool-card-copy"><strong>Font Finder</strong><span>Find typography used on the active page.</span></span>
         <span className="tool-arrow" aria-hidden="true">→</span>
       </button>
     </section>
