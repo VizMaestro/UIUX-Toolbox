@@ -9,6 +9,7 @@ interface DevToolboxPageProps {
   onOpenConverter?: () => void
   onOpenPixelInspector?: () => void
   onOpenFontFinder?: () => void
+  onOpenStackDetector?: () => void
   onBack?: () => void
 }
 
@@ -25,7 +26,7 @@ const materialTheme = createTheme({
   },
 })
 
-export function DevToolboxPage({ showConverter = false, showPixelInspector = false, onOpenConverter, onOpenPixelInspector, onOpenFontFinder, onBack }: DevToolboxPageProps) {
+export function DevToolboxPage({ showConverter = false, showPixelInspector = false, onOpenConverter, onOpenPixelInspector, onOpenFontFinder, onOpenStackDetector, onBack }: DevToolboxPageProps) {
   if (showConverter) return <CssUnitConverter onBack={onBack} />
   if (showPixelInspector) return <PixelInspectorPage onBack={onBack} />
 
@@ -47,6 +48,11 @@ export function DevToolboxPage({ showConverter = false, showPixelInspector = fal
       <button className="tool-card" onClick={onOpenFontFinder}>
         <span className="tool-icon font-icon" aria-hidden="true">Aa</span>
         <span className="tool-card-copy"><strong>Font Finder</strong><span>Find typography used on the active page.</span></span>
+        <span className="tool-arrow" aria-hidden="true">→</span>
+      </button>
+      <button className="tool-card" onClick={onOpenStackDetector}>
+        <span className="tool-icon stack-icon" aria-hidden="true">⌘</span>
+        <span className="tool-card-copy"><strong>Stack Detector</strong><span>Find technologies used by the active page.</span></span>
         <span className="tool-arrow" aria-hidden="true">→</span>
       </button>
     </section>

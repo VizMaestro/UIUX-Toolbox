@@ -38,6 +38,7 @@ h1 { max-width: 330px; margin: 0; font-size: clamp(30px, 10vw, 42px); line-heigh
 .tool-icon { display: grid; width: 35px; height: 35px; flex: none; place-items: center; border-radius: 10px; background: #f0f2e5; color: #59641d; font-size: 18px; }
 .inspector-icon { color: #59641d; font-size: 24px; }
 .font-icon { font-size: 13px; font-weight: 700; letter-spacing: -.08em; }
+.stack-icon { font-size: 17px; font-weight: 700; }
 .tool-card-copy { display: grid; gap: 4px; min-width: 0; }
 .tool-card-copy strong { font-size: 11px; font-weight: 650; }
 .tool-card-copy span { color: #85867e; font-size: 10px; }
@@ -150,3 +151,18 @@ h1 { max-width: 330px; margin: 0; font-size: clamp(30px, 10vw, 42px); line-heigh
 .font-details .font-finder-status { min-height: 0; }
 .font-finder-note { color: #85867e; }
 button:focus-visible { outline: 3px solid #a1b53c; outline-offset: 2px; }
+.stack-detector-page { width: 100%; padding: 2px 0 30px; }
+.stack-detector-card, .stack-empty-state { padding: 13px; border: 1px solid #e7e7e1; border-radius: 13px; background: #fff; }
+.stack-scan-button { margin-top: 0; }
+.stack-scan-button:disabled { cursor: wait; opacity: .7; }
+.stack-detector-help { margin: 10px 1px 0; color: #76786f; font-size: 10px; line-height: 1.5; }
+.stack-result-count { margin: 13px 2px; color: #59641d; font-size: 10px; }
+.stack-category { margin-top: 15px; }
+.stack-category h2 { margin: 0 2px 7px; color: #77796e; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.technology-card { margin-top: 7px; padding: 11px 12px; border: 1px solid #e7e7e1; border-radius: 10px; background: #fff; }
+.technology-card h3 { margin: 0; font-size: 13px; font-weight: 650; }
+.technology-card ul { display: grid; gap: 5px; margin: 7px 0 0; padding-left: 15px; color: #77796e; font-size: 10px; line-height: 1.45; }
+.technology-card li { overflow-wrap: anywhere; }
+.stack-empty-state { display: grid; gap: 6px; margin-top: 14px; }
+.stack-empty-state strong { font-size: 12px; }
+.stack-empty-state span { color: #77796e; font-size: 10px; line-height: 1.5; }
