@@ -3,6 +3,9 @@ dist/
 *.tsbuildinfo
 .DS_Store
 
+# Local Chrome Web Store upload packages
+uiux-toolbox-*.zip
+
 # Local environment and secrets
 .env
 .env.*
@@ -22,3 +25,7 @@ pnpm-debug.log*
 *.tmp
 playwright-report/
 test-results/
+
+# Local Chrome Web Store listing artwork and unused icon drafts
+store-assets/
+public/icons/uiux-toolbox-*.png
